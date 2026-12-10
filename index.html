@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Dragonwilds Tracker</title>
+<meta name="theme-color" content="#14161a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Dragonwilds">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+  :root {
+    --bg: #14161a; --card: #1d2026; --card2: #252931; --line: #30353f;
+    --text: #e8e6e1; --muted: #9aa0aa; --accent: #e0a43a; --ok: #5fb878; --link: #7fb2ff;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    padding: env(safe-area-inset-top) 0 calc(24px + env(safe-area-inset-bottom));
+  }
+  header {
+    position: sticky; top: 0; z-index: 5; background: var(--bg);
+    padding: 12px 16px 8px; border-bottom: 1px solid var(--line);
+  }
+  h1 { font-size: 20px; margin: 0 0 8px; color: var(--accent); }
+  .tabs { display: flex; gap: 8px; }
+  .tab {
+    flex: 1; padding: 10px; border-radius: 10px; border: 1px solid var(--line);
+    background: var(--card); color: var(--muted); font: inherit; font-weight: 600;
+  }
+  .tab[aria-selected="true"] { background: var(--accent); color: #1a1408; border-color: var(--accent); }
+  .progress { margin-top: 10px; display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--muted); }
+  .bar { flex: 1; height: 8px; background: var(--card2); border-radius: 99px; overflow: hidden; }
+  .bar > i { display: block; height: 100%; background: var(--ok); width: 0; transition: width .3s; }
+  .toolbar { display: flex; gap: 8px; margin-top: 10px; align-items: center; }
+  .toolbar label { display: flex; gap: 6px; align-items: center; font-size: 14px; color: var(--muted); }
+  input[type=search] {
+    flex: 1; min-width: 0; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line);
+    background: var(--card); color: var(--text); font: inherit; font-size: 16px;
+  }
+  main { padding: 8px 16px; max-width: 720px; margin: 0 auto; }
+  h2 { font-size: 15px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin: 20px 0 8px; }
+  .note { font-size: 14px; color: var(--muted); background: var(--card); border-radius: 10px; padding: 10px 12px; margin: 10px 0; }
+  a { color: var(--link); }
+  details.item { background: var(--card); border: 1px solid var(--line); border-radius: 12px; margin-bottom: 8px; }
+  details.item.done { opacity: .55; }
+  details.item[open] { opacity: 1; }
+  summary { list-style: none; display: flex; align-items: center; gap: 12px; padding: 12px; cursor: pointer; }
+  summary::-webkit-details-marker { display: none; }
+  .title { flex: 1; min-width: 0; }
+  .title b { display: block; }
+  .done .title b { text-decoration: line-through; }
+  .title small { color: var(--muted); font-size: 13px; }
+  .chip { font-size: 12px; padding: 2px 8px; border-radius: 99px; background: var(--card2); color: var(--muted); white-space: nowrap; }
+  .chip.story { background: var(--accent); color: #1a1408; font-weight: 600; }
+  input[type=checkbox] { width: 24px; height: 24px; accent-color: var(--ok); flex: none; margin: 0; }
+  .body { padding: 0 12px 12px; border-top: 1px solid var(--line); }
+  .body h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .05em; color: var(--accent); margin: 14px 0 4px; }
+  .body p, .body ul { margin: 0; }
+  .body ul { padding-left: 20px; }
+  .steps { list-style: none; padding: 0 !important; }
+  .steps label { display: flex; gap: 10px; padding: 6px 0; align-items: flex-start; }
+  .steps input { width: 20px; height: 20px; margin-top: 2px; }
+  .steps input:checked + span { color: var(--muted); text-decoration: line-through; }
+  textarea {
+    width: 100%; min-height: 60px; margin-top: 4px; padding: 8px; border-radius: 8px; resize: vertical;
+    border: 1px solid var(--line); background: var(--card2); color: var(--text); font: inherit; font-size: 16px;
+  }
+  footer { max-width: 720px; margin: 24px auto 0; padding: 0 16px; display: flex; flex-wrap: wrap; gap: 8px; }
+  footer button, footer label.btn {
+    padding: 10px 14px; border-radius: 10px; border: 1px solid var(--line);
+    background: var(--card); color: var(--text); font: inherit; font-size: 14px; cursor: pointer;
+  }
+  footer .danger { color: #ff8a80; }
+  #toast {
+    position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom)); transform: translateX(-50%);
+    background: var(--card2); border: 1px solid var(--line); padding: 10px 16px; border-radius: 10px;
+    font-size: 14px; opacity: 0; transition: opacity .2s; pointer-events: none;
+  }
+  #toast.show { opacity: 1; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Dragonwilds Tracker</h1>
+  <div class="tabs" role="tablist">
+    <button class="tab" role="tab" data-tab="quests">Misiones</button>
+    <button class="tab" role="tab" data-tab="dungeons">Dungeons</button>
+  </div>
+  <div class="progress"><div class="bar"><i id="bar"></i></div><span id="count"></span></div>
+  <div class="toolbar">
+    <input type="search" id="q" placeholder="Buscar..." autocomplete="off">
+    <label><input type="checkbox" id="hideDone"> Ocultar hechas</label>
+  </div>
+</header>
+
+<main id="list"></main>
+
+<footer>
+  <button id="export">Exportar backup</button>
+  <label class="btn">Importar backup<input type="file" id="import" accept="application/json" hidden></label>
+  <button id="reset" class="danger">Borrar todo</button>
+</footer>
+<div id="toast"></div>
+
+<script src="data.js"></script>
+<script>
+(() => {
+  const KEY = "dragonwilds-tracker:v1";
+  const DATA = window.TRACKER_DATA;
+
+  // ---------- Estado (localStorage) ----------
+  const empty = () => ({ done: {}, steps: {}, notes: {}, ui: { tab: "quests", hideDone: false } });
+  const load = () => {
+    try { return Object.assign(empty(), JSON.parse(localStorage.getItem(KEY)) || {}); }
+    catch { return empty(); }
+  };
+  let state = load();
+  const save = () => {
+    try { localStorage.setItem(KEY, JSON.stringify(state)); }
+    catch { toast("No se pudo guardar (¿modo privado?)"); }
+  };
+
+  // Pide al navegador que no borre el storage por falta de espacio / inactividad.
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+
+  // ---------- Helpers ----------
+  const $ = (s) => document.querySelector(s);
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const md = (s) => esc(s)
+    .replace(/\*\*(.+?)\*\*/g, "<b>$1</b>")
+    .replace(/\[([^\]]+)\]\((https?:[^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+  let toastTimer;
+  const toast = (msg) => {
+    const t = $("#toast"); t.textContent = msg; t.classList.add("show");
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("show"), 1800);
+  };
+
+  // ---------- Render ----------
+  const openIds = new Set();
+
+  function renderItem(it, kind) {
+    const done = !!state.done[it.id];
+    const steps = state.steps[it.id] || [];
+    const sub = kind === "quests" ? it.en : it.zone;
+    const chip = kind === "dungeons" && it.power ? `<span class="chip">poder ${it.power}</span>`
+      : it.story ? `<span class="chip story">Historia</span>` : "";
+    const sections = it.sections.map((s) => {
+      let content;
+      if (s.ordered) {
+        content = `<ul class="steps">${s.items.map((x, i) => `
+          <li><label><input type="checkbox" data-step="${it.id}" data-i="${i}" ${steps.includes(i) ? "checked" : ""}>
+          <span>${i + 1}. ${md(x)}</span></label></li>`).join("")}</ul>`;
+      } else if (s.items.length > 1 || /^(Objetos|Sugerencias)/.test(s.title)) {
+        content = `<ul>${s.items.map((x) => `<li>${md(x)}</li>`).join("")}</ul>`;
+      } else {
+        content = `<p>${md(s.items.join(" "))}</p>`;
+      }
+      return `<h3>${esc(s.title)}</h3>${content}`;
+    }).join("");
+    return `
+      <details class="item ${done ? "done" : ""}" data-id="${it.id}" ${openIds.has(it.id) ? "open" : ""}>
+        <summary>
+          <input type="checkbox" data-done="${it.id}" ${done ? "checked" : ""} aria-label="Completada">
+          <span class="title"><b>${esc(it.name)}</b><small>${esc(sub || "")}</small></span>${chip}
+        </summary>
+        <div class="body">
+          ${sections}
+          <h3>Mis notas</h3>
+          <textarea data-note="${it.id}" placeholder="Lo que quieras recordar...">${esc(state.notes[it.id] || "")}</textarea>
+          <p style="margin-top:10px"><a href="${esc(it.wiki)}" target="_blank" rel="noopener">Ver en la wiki (inglés)</a></p>
+        </div>
+      </details>`;
+  }
+
+  function render() {
+    const tab = state.ui.tab;
+    const items = DATA[tab];
+    const q = $("#q").value.trim().toLowerCase();
+    const hide = state.ui.hideDone;
+
+    document.querySelectorAll(".tab").forEach((b) => b.setAttribute("aria-selected", b.dataset.tab === tab));
+    $("#hideDone").checked = hide;
+
+    const doneCount = items.filter((i) => state.done[i.id]).length;
+    $("#count").textContent = `${doneCount} de ${items.length}`;
+    $("#bar").style.width = `${(doneCount / items.length) * 100}%`;
+
+    const visible = items.filter((it) => {
+      if (hide && state.done[it.id]) return false;
+      if (!q) return true;
+      return JSON.stringify(it).toLowerCase().includes(q) || (state.notes[it.id] || "").toLowerCase().includes(q);
+    });
+
+    const regions = [...new Set(visible.map((i) => i.region))];
+    const notes = (DATA.notes[tab] || []).map((n) => `<div class="note">${md(n)}</div>`).join("");
+    const intro = tab === "quests" && DATA.notes.intro ? `<div class="note">${md(DATA.notes.intro)}</div>` : "";
+
+    $("#list").innerHTML = intro + (tab === "dungeons" ? notes : "") +
+      (regions.length ? regions.map((r) => {
+        const inRegion = visible.filter((i) => i.region === r);
+        const all = items.filter((i) => i.region === r);
+        const d = all.filter((i) => state.done[i.id]).length;
+        return `<h2>${esc(r)} · ${d}/${all.length}</h2>` + inRegion.map((it) => renderItem(it, tab)).join("");
+      }).join("") : `<div class="note">Nada para mostrar.</div>`) +
+      (tab === "quests" ? notes : "");
+  }
+
+  // ---------- Eventos ----------
+  document.querySelectorAll(".tab").forEach((b) => b.addEventListener("click", () => {
+    state.ui.tab = b.dataset.tab; save(); render(); window.scrollTo(0, 0);
+  }));
+  $("#hideDone").addEventListener("change", (e) => { state.ui.hideDone = e.target.checked; save(); render(); });
+  $("#q").addEventListener("input", render);
+
+  $("#list").addEventListener("toggle", (e) => {
+    const d = e.target.closest("details.item"); if (!d) return;
+    d.open ? openIds.add(d.dataset.id) : openIds.delete(d.dataset.id);
+  }, true);
+
+  $("#list").addEventListener("click", (e) => {
+    // Que tocar el checkbox del título no abra/cierre la tarjeta.
+    if (e.target.matches("summary input[type=checkbox]")) e.stopPropagation();
+  });
+
+  $("#list").addEventListener("change", (e) => {
+    const t = e.target;
+    if (t.dataset.done) {
+      t.checked ? (state.done[t.dataset.done] = Date.now()) : delete state.done[t.dataset.done];
+      save(); render();
+    } else if (t.dataset.step) {
+      const id = t.dataset.step, i = +t.dataset.i;
+      const arr = new Set(state.steps[id] || []);
+      t.checked ? arr.add(i) : arr.delete(i);
+      arr.size ? (state.steps[id] = [...arr].sort((a, b) => a - b)) : delete state.steps[id];
+      save();
+    }
+  });
+
+  let noteTimer;
+  $("#list").addEventListener("input", (e) => {
+    const t = e.target; if (!t.dataset.note) return;
+    clearTimeout(noteTimer);
+    noteTimer = setTimeout(() => {
+      const v = t.value.trim();
+      v ? (state.notes[t.dataset.note] = t.value) : delete state.notes[t.dataset.note];
+      save();
+    }, 300);
+  });
+
+  // ---------- Backup ----------
+  $("#export").addEventListener("click", async () => {
+    const json = JSON.stringify(state, null, 1);
+    const name = `dragonwilds-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    const file = new File([json], name, { type: "application/json" });
+    try {
+      if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: name }); return; }
+    } catch (err) { if (err.name === "AbortError") return; }
+    const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(file), download: name });
+    a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  });
+
+  $("#import").addEventListener("change", async (e) => {
+    const f = e.target.files[0]; if (!f) return;
+    try {
+      const parsed = JSON.parse(await f.text());
+      if (!parsed || typeof parsed.done !== "object") throw new Error();
+      if (!confirm("Esto reemplaza tu progreso actual. ¿Seguro?")) return;
+      state = Object.assign(empty(), parsed); save(); render(); toast("Backup importado");
+    } catch { toast("Archivo inválido"); }
+    e.target.value = "";
+  });
+
+  $("#reset").addEventListener("click", () => {
+    if (!confirm("¿Borrar TODO el progreso y las notas?")) return;
+    state = empty(); save(); render(); toast("Progreso borrado");
+  });
+
+  render();
+
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+})();
+</script>
+</body>
+</html>
