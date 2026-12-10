@@ -125,17 +125,17 @@ for q in quests:
                 L["pts"].insert(0, [pt[0], pt[1], npc, "Inicio de la misión"])
 
 GROUPS = [
-    ("quest", "Misiones", "#e0a43a", True),
-    ("dungeon", "Dungeons", "#b07cff", True),
-    ("boss", "Jefes", "#ff5a5a", True),
-    ("npc", "NPCs", "#5aa9ff", True),
-    ("monster", "Monstruos", "#ff9a5a", False),
-    ("res-mining", "Minería", "#c9c9c9", False),
-    ("res-wood", "Tala", "#7bc96f", False),
-    ("res-plants", "Plantas y otros", "#a6e36b", False),
-    ("res-fish", "Pesca", "#5fd3e0", False),
-    ("res-anima", "Anima", "#ff7ad9", False),
-    ("res-salvage", "Salvage", "#d9b48a", False),
+    ("quest", "Misiones", "#e5484d", True),
+    ("dungeon", "Dungeons", "#a78bfa", True),
+    ("boss", "Jefes", "#f97316", True),
+    ("npc", "NPCs", "#60a5fa", True),
+    ("monster", "Monstruos", "#fb7185", False),
+    ("res-mining", "Minería", "#facc15", False),
+    ("res-wood", "Tala", "#4ade80", False),
+    ("res-plants", "Plantas y otros", "#a3e635", False),
+    ("res-fish", "Pesca", "#22d3ee", False),
+    ("res-anima", "Anima", "#e879f9", False),
+    ("res-salvage", "Salvage", "#d6b48a", False),
 ]
 qorder = {q["id"]: i for i, q in enumerate(quests)}
 qname = {q["id"]: q["name"] for q in quests}

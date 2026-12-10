@@ -14,8 +14,10 @@
 <link rel="stylesheet" href="vendor/leaflet.css">
 <style>
   :root {
-    --bg: #14161a; --card: #1d2026; --card2: #252931; --line: #30353f;
-    --text: #e8e6e1; --muted: #9aa0aa; --accent: #e0a43a; --ok: #5fb878; --link: #7fb2ff;
+    --bg: #0e0f11; --card: #16171a; --card2: #1e1f23; --line: #2a2b31;
+    --text: #ececee; --muted: #8b8d96; --label: #6f717a;
+    --accent: #ef4444; --accent-soft: #3a1618; --ok: #e5484d; --link: #f87171;
+    --gold: #f5b83d; --gold-soft: #33280f;
   }
   * { box-sizing: border-box; }
   html { -webkit-text-size-adjust: 100%; }
@@ -28,27 +30,30 @@
     position: sticky; top: 0; z-index: 5; background: var(--bg);
     padding: 12px 16px 8px; border-bottom: 1px solid var(--line);
   }
-  h1 { font-size: 20px; margin: 0 0 8px; color: var(--accent); }
-  .tabs { display: flex; gap: 8px; }
+  h1 { font-size: 20px; font-weight: 700; margin: 0 0 10px; color: var(--text); letter-spacing: -.01em; }
+  .tabs { display: flex; gap: 6px; }
   .tab {
-    flex: 1; padding: 10px; border-radius: 10px; border: 1px solid var(--line);
-    background: var(--card); color: var(--muted); font: inherit; font-weight: 600;
+    flex: 1; padding: 10px; border-radius: 12px; border: 0;
+    background: transparent; color: var(--text); font: inherit; font-weight: 600;
   }
-  .tab[aria-selected="true"] { background: var(--accent); color: #1a1408; border-color: var(--accent); }
+  .tab[aria-selected="true"] { background: var(--accent-soft); color: var(--accent); }
   .progress { margin-top: 10px; display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--muted); }
-  .bar { flex: 1; height: 8px; background: var(--card2); border-radius: 99px; overflow: hidden; }
+  .bar { flex: 1; height: 6px; background: var(--card2); border-radius: 99px; overflow: hidden; }
   .bar > i { display: block; height: 100%; background: var(--ok); width: 0; transition: width .3s; }
   .toolbar { display: flex; gap: 8px; margin-top: 10px; align-items: center; }
   .toolbar label { display: flex; gap: 6px; align-items: center; font-size: 14px; color: var(--muted); }
   input[type=search] {
-    flex: 1; min-width: 0; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line);
-    background: var(--card); color: var(--text); font: inherit; font-size: 16px;
+    flex: 1; min-width: 0; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line);
+    background: var(--card2); color: var(--text); font: inherit; font-size: 16px; outline: none;
   }
+  input[type=search]:focus { border-color: #45464d; }
+  input[type=search]::placeholder { color: var(--label); }
+  input[type=search]::-webkit-search-cancel-button { filter: grayscale(1) brightness(1.6); }
   main { padding: 8px 16px; max-width: 720px; margin: 0 auto; }
-  h2 { font-size: 15px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin: 20px 0 8px; }
-  .note { font-size: 14px; color: var(--muted); background: var(--card); border-radius: 10px; padding: 10px 12px; margin: 10px 0; }
+  h2 { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .14em; color: var(--label); margin: 22px 0 10px; }
+  .note { font-size: 14px; color: var(--muted); background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; margin: 10px 0; }
   a { color: var(--link); }
-  details.item { background: var(--card); border: 1px solid var(--line); border-radius: 12px; margin-bottom: 8px; }
+  details.item { background: var(--card); border: 1px solid var(--line); border-radius: 14px; margin-bottom: 8px; }
   details.item.done { opacity: .55; }
   details.item[open] { opacity: 1; }
   summary { list-style: none; display: flex; align-items: center; gap: 12px; padding: 12px; cursor: pointer; }
@@ -57,11 +62,24 @@
   .title b { display: block; }
   .done .title b { text-decoration: line-through; }
   .title small { color: var(--muted); font-size: 13px; }
-  .chip { font-size: 12px; padding: 2px 8px; border-radius: 99px; background: var(--card2); color: var(--muted); white-space: nowrap; }
-  .chip.story { background: var(--accent); color: #1a1408; font-weight: 600; }
-  input[type=checkbox] { width: 24px; height: 24px; accent-color: var(--ok); flex: none; margin: 0; }
-  .body { padding: 0 12px 12px; border-top: 1px solid var(--line); }
-  .body h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .05em; color: var(--accent); margin: 14px 0 4px; }
+  .chip {
+    display: inline-flex; align-items: center; gap: 6px; font-size: 12px; padding: 3px 10px; border-radius: 99px;
+    border: 1px solid var(--line); background: var(--card2); color: var(--muted); white-space: nowrap;
+  }
+  .chip::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: .7; }
+  .chip.story { background: var(--gold-soft); border-color: #5c4513; color: var(--gold); font-weight: 600; }
+  /* Checkbox estilo "relleno rojo con tilde blanca" */
+  /* La tilde va como SVG de fondo: los ::after en <input> no se ven en Safari iOS. */
+  input[type=checkbox] {
+    appearance: none; -webkit-appearance: none; width: 24px; height: 24px; flex: none; margin: 0; cursor: pointer;
+    border-radius: 6px; border: 1.5px solid #4a4b52; background: var(--card2) no-repeat center / 72%;
+  }
+  input[type=checkbox]:checked {
+    background-color: var(--accent); border-color: var(--accent);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.5l3 3 6-7' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  }
+  .body { padding: 0 14px 14px; border-top: 1px solid var(--line); }
+  .body h3 { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .14em; color: var(--label); margin: 16px 0 6px; }
   .body p, .body ul { margin: 0; }
   .body ul { padding-left: 20px; }
   .steps { list-style: none; padding: 0 !important; }
@@ -74,7 +92,7 @@
   }
   footer { max-width: 720px; margin: 24px auto 0; padding: 0 16px; display: flex; flex-wrap: wrap; gap: 8px; }
   footer button, footer label.btn {
-    padding: 10px 14px; border-radius: 10px; border: 1px solid var(--line);
+    padding: 10px 14px; border-radius: 12px; border: 1px solid var(--line);
     background: var(--card); color: var(--text); font: inherit; font-size: 14px; cursor: pointer;
   }
   footer .danger { color: #ff8a80; }
@@ -88,49 +106,75 @@
 
   /* ---------- Mapa ---------- */
   #mapView { position: relative; }
-  #map { width: 100%; height: 70vh; background: #3f5a63; }
+  #map { width: 100%; height: 70vh; background: #d6d7d9; }
   #map.adding { cursor: crosshair; }
   .leaflet-container { font: inherit; }
-  .leaflet-popup-content-wrapper, .leaflet-popup-tip { background: var(--card); color: var(--text); }
+  .leaflet-popup-content-wrapper { background: var(--card); color: var(--text); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 10px 30px rgba(0,0,0,.45); }
+  .leaflet-popup-tip { background: var(--card); }
   .leaflet-popup-content { margin: 12px 14px; font-size: 14px; line-height: 1.4; }
   .leaflet-container a.leaflet-popup-close-button { color: var(--muted); }
-  .leaflet-control-attribution { font-size: 10px; background: rgba(20,22,26,.75) !important; color: var(--muted); }
+  .leaflet-control-attribution { font-size: 10px; background: rgba(14,15,17,.8) !important; color: var(--muted); border-radius: 8px 0 0 0; }
   .leaflet-control-attribution a { color: var(--link); }
-  .mp-sub { color: var(--accent); font-size: 12px; }
-  .mp-desc { color: var(--muted); margin-top: 4px; }
+  .mp-sub { color: var(--muted); font-size: 12px; margin-top: 2px; }
+  .mp-desc { color: var(--muted); margin-top: 6px; }
   .mp-row { display: flex; gap: 6px; }
-  .mp-btn { margin-top: 8px; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--card2); color: var(--text); font: inherit; font-size: 13px; }
-  .mp-btn.danger { color: #ff8a80; }
-  .map-fab { position: absolute; top: 10px; z-index: 900; display: flex; flex-direction: column; gap: 8px; }
-  .map-fab.left { left: 10px; } .map-fab.right { right: 10px; }
-  .map-fab button {
-    min-width: 44px; height: 44px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--line);
-    background: rgba(29,32,38,.92); color: var(--text); font: inherit; font-size: 18px; font-weight: 600;
-  }
-  .map-fab #mapLayers { font-size: 14px; }
-  .map-fab button.active { background: var(--ok); color: #08200f; }
+  .mp-btn { margin-top: 10px; padding: 7px 12px; border-radius: 10px; border: 0; background: var(--accent-soft); color: var(--accent); font: inherit; font-size: 13px; font-weight: 600; }
+  .mp-btn.danger { background: var(--card2); color: #ff8a80; }
+  .mp-btn.plain { background: var(--card2); color: var(--text); }
+
+  /* Controles flotantes */
+  .map-zoom { position: absolute; top: 12px; left: 12px; z-index: 900; display: flex; flex-direction: column; border-radius: 12px; overflow: hidden; border: 1px solid var(--line); box-shadow: 0 4px 14px rgba(0,0,0,.35); }
+  .map-zoom button { width: 44px; height: 44px; border: 0; background: var(--card); color: var(--text); font-size: 22px; line-height: 1; }
+  .map-zoom button + button { border-top: 1px solid var(--line); }
+  .map-count { position: absolute; top: 12px; right: 12px; z-index: 900; padding: 8px 14px; border-radius: 12px; background: rgba(22,23,26,.95); border: 1px solid var(--line); font-size: 13px; color: var(--text); box-shadow: 0 4px 14px rgba(0,0,0,.35); }
+  .map-actions { position: absolute; right: 12px; bottom: 34px; z-index: 900; display: flex; gap: 8px; }
+  .map-actions button { height: 48px; padding: 0 18px; border-radius: 14px; border: 1px solid var(--line); background: var(--card); color: var(--text); font: inherit; font-size: 15px; font-weight: 600; box-shadow: 0 4px 14px rgba(0,0,0,.4); }
+  .map-actions #mapLayers { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .map-actions button.active { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
+
+  /* Marcadores con forma (divIcon) */
+  .mk { display: grid; place-items: center; border-radius: 9px; background: #1b1c20; border: 2px solid #fff; color: #fff; font-size: 14px; line-height: 1; box-shadow: 0 2px 6px rgba(0,0,0,.5); }
+  .mk.boss { border-radius: 50%; background: #7f1d1d; }
+  .mk.done { opacity: .5; filter: grayscale(1); }
+
+  /* Hoja de capas */
   #mapPanel {
-    position: absolute; left: 0; right: 0; bottom: 0; z-index: 1000; max-height: 72%; overflow: auto;
-    background: var(--bg); border-top: 1px solid var(--line); border-radius: 16px 16px 0 0;
-    padding: 12px 16px calc(16px + env(safe-area-inset-bottom)); box-shadow: 0 -8px 24px rgba(0,0,0,.4);
+    position: absolute; left: 0; right: 0; bottom: 0; z-index: 1000; max-height: 78%; overflow: auto; overscroll-behavior: contain;
+    background: var(--card); border: 1px solid var(--line); border-bottom: 0; border-radius: 20px 20px 0 0;
+    padding: 6px 16px calc(20px + env(safe-area-inset-bottom)); box-shadow: 0 -12px 32px rgba(0,0,0,.5);
   }
-  .mp-head { display: flex; gap: 8px; position: sticky; top: -12px; background: var(--bg); padding: 4px 0 8px; z-index: 1; }
-  .mp-head input { flex: 1; min-width: 0; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--text); font: inherit; font-size: 16px; }
-  .mp-head button { width: 40px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--text); font-size: 16px; }
-  .mp-group { border-bottom: 1px solid var(--line); }
-  .mp-group summary { padding: 10px 0; font-weight: 600; gap: 10px; }
-  .mp-group summary span, .mp-group li small { margin-left: auto; color: var(--muted); font-size: 12px; font-weight: 400; }
-  .mp-group i, .mp-results i { width: 10px; height: 10px; border-radius: 50%; flex: none; display: inline-block; }
-  .mp-group ul, .mp-results { list-style: none; margin: 0; padding: 0 0 8px; }
-  .mp-group li label { display: flex; align-items: center; gap: 10px; padding: 6px 0 6px 6px; font-size: 14px; }
-  .mp-group li label.done span { color: var(--muted); }
-  .mp-group input[type=checkbox] { width: 20px; height: 20px; }
-  .mp-link { background: none; border: 0; color: var(--link); font: inherit; font-size: 15px; padding: 4px 6px; text-align: left; }
+  .mp-grip { width: 40px; height: 4px; border-radius: 99px; background: #3a3b42; margin: 4px auto 10px; }
+  .mp-label { display: flex; align-items: baseline; gap: 10px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .16em; color: var(--label); margin: 16px 0 10px; }
+  .mp-label .mp-actions { margin-left: auto; text-transform: none; letter-spacing: 0; font-size: 13px; font-weight: 500; display: flex; gap: 8px; align-items: center; }
+  .mp-label .mp-actions button { background: none; border: 0; padding: 0; color: var(--muted); font: inherit; }
+  .mp-label .mp-actions .sep { color: #45464d; }
+  .mp-head { display: flex; gap: 8px; }
+  .mp-head button { width: 44px; border-radius: 10px; border: 1px solid var(--line); background: var(--card2); color: var(--text); font-size: 16px; }
+  .mp-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .mp-chip {
+    --c: #8b8d96; display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 99px;
+    border: 1px solid var(--line); background: var(--card2); color: var(--text); font: inherit; font-size: 14px;
+  }
+  .mp-chip i { width: 7px; height: 7px; border-radius: 50%; background: #5b5d65; }
+  .mp-chip.on { color: var(--c); border-color: color-mix(in srgb, var(--c) 55%, transparent); background: color-mix(in srgb, var(--c) 14%, var(--card2)); }
+  .mp-chip.on i { background: var(--c); }
+  .mp-filter { width: 100%; margin-bottom: 6px; }
+  .mp-sec { display: flex; align-items: center; gap: 8px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .16em; color: var(--label); margin: 14px 0 4px; }
+  .mp-sec i { width: 7px; height: 7px; border-radius: 50%; }
+  .mp-list { list-style: none; margin: 0; padding: 0; }
+  .mp-list label { display: flex; align-items: center; gap: 12px; padding: 8px 0; font-size: 15px; }
+  .mp-list label span { flex: 1; min-width: 0; }
+  .mp-list label.done span { color: var(--muted); text-decoration: line-through; }
+  .mp-list small { color: var(--label); font-size: 13px; min-width: 2ch; text-align: right; }
+  .mp-list input[type=checkbox] { width: 22px; height: 22px; }
+  .mp-fit { background: none; border: 0; color: var(--muted); font-size: 16px; padding: 2px 4px; }
+  .mp-results { list-style: none; margin: 0; padding: 0; }
   .mp-results button {
-    display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; width: 100%; text-align: left; padding: 10px 0;
-    background: none; border: 0; border-bottom: 1px solid var(--line); color: var(--text); font: inherit; font-size: 14px;
+    display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; width: 100%; text-align: left; padding: 10px 0;
+    background: none; border: 0; border-bottom: 1px solid var(--line); color: var(--text); font: inherit; font-size: 15px;
   }
-  .mp-results small { flex-basis: 100%; padding-left: 20px; color: var(--muted); font-size: 12px; }
+  .mp-results i { width: 8px; height: 8px; border-radius: 50%; }
+  .mp-results small { flex-basis: 100%; padding-left: 18px; color: var(--muted); font-size: 12px; }
   .mp-empty { color: var(--muted); font-size: 13px; margin: 6px 0 10px; }
   .to-map { margin-left: 12px; }
 </style>
@@ -154,18 +198,21 @@
 
 <section id="mapView" class="hidden">
   <div id="map"></div>
-  <div class="map-fab left">
-    <button id="mapZoomIn" aria-label="Acercar">＋</button>
-    <button id="mapZoomOut" aria-label="Alejar">－</button>
-    <button id="mapReset" aria-label="Ver todo el mapa">⤢</button>
+  <div class="map-zoom">
+    <button id="mapZoomIn" aria-label="Acercar">+</button>
+    <button id="mapZoomOut" aria-label="Alejar">−</button>
+    <button id="mapReset" aria-label="Ver todo el mapa" style="font-size:16px">⤢</button>
   </div>
-  <div class="map-fab right">
+  <div class="map-count" id="mapCount">0 marcadores</div>
+  <div class="map-actions">
+    <button id="mapAdd" aria-label="Agregar marca">📍 Marca</button>
     <button id="mapLayers">Capas</button>
-    <button id="mapAdd" aria-label="Agregar marca">📍</button>
   </div>
   <div id="mapPanel" class="hidden">
+    <div class="mp-grip"></div>
+    <div class="mp-label">Buscar marcadores</div>
     <div class="mp-head">
-      <input type="search" id="mpSearch" placeholder="Buscar: Doric, Iron Ore..." autocomplete="off">
+      <input type="search" id="mpSearch" placeholder="Ej: Iron Ore, Garou King..." autocomplete="off">
       <button id="mapClose" aria-label="Cerrar">✕</button>
     </div>
     <div id="mpGroups"></div>
