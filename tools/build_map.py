@@ -16,6 +16,8 @@ OFF_X, OFF_Y, SPAN = 11075, 117685, 420000  # extensión del mapa de la wiki (Me
 
 raw = json.loads((ROOT / "tools/wiki/all_module_map.json").read_text())
 cats = json.loads((ROOT / "tools/wiki/categories.json").read_text())
+# Páginas que existen en la wiki (con redirects), consultado con la API de MediaWiki.
+pages = json.loads((ROOT / "tools/wiki/pages.json").read_text())
 t = (ROOT / "data.js").read_text()
 data = json.loads(t[t.index("=") + 1:].rstrip().rstrip(";"))
 quests, dungeons = data["quests"], data["dungeons"]
@@ -58,6 +60,14 @@ def classify(title):
     qc = [QUEST_BY_EN[x] for x in c if x in QUEST_BY_EN]
     if qc: return "quest", qc[0]
     return None, None
+
+
+def wiki_page(title):
+    """Página de la wiki para una capa: el título, sin el sufijo de región, o la página genérica."""
+    for cand in (title, re.sub(r"\s*\([^)]*\)$", "", title), "Anima Vent" if "Anima Vent" in title else None):
+        if cand and pages.get(cand):
+            return cand
+    return None
 
 
 def px(p):
@@ -127,8 +137,8 @@ for q in quests:
 GROUPS = [
     ("quest", "Misiones", "#e5484d", True),
     ("dungeon", "Dungeons", "#a78bfa", True),
-    ("boss", "Jefes", "#f97316", True),
-    ("npc", "NPCs", "#60a5fa", True),
+    ("boss", "Jefes", "#f97316", False),
+    ("npc", "NPCs", "#60a5fa", False),
     ("monster", "Monstruos", "#fb7185", False),
     ("res-mining", "Minería", "#facc15", False),
     ("res-wood", "Tala", "#4ade80", False),
@@ -155,6 +165,7 @@ for gid, label, color, on in GROUPS:
         lay = {"id": f"{gid}:{L.get('quest') or L.get('dungeon') or k[1]}", "label": L["label"], "pts": L["pts"]}
         if L.get("quest"): lay["quest"] = L["quest"]
         if L.get("dungeon"): lay["dungeon"] = L["dungeon"]
+        if not L.get("quest") and not L.get("dungeon") and wiki_page(k[1]): lay["wiki"] = wiki_page(k[1])
         lays.append(lay)
     out.append({"id": gid, "label": label, "color": color, "on": on, "layers": lays})
 

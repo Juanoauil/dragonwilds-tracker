@@ -2930,8 +2930,7 @@ window.TRACKER_DATA = {
    "Fuera de la lista: **Warding Off Danger** (Alejando el peligro), eliminada del juego el 23/06/2026 según la wiki."
   ],
   "dungeons": [
-   "Las 12 Dragonkin Vaults. Aparecen en tu mapa recién cuando encontrás la entrada. Si morís adentro, la lápida queda afuera. No se puede poner un Lodestone adentro: ponelo cerca de la entrada.",
-   "[Mapa de ubicaciones en la wiki](https://dragonwilds.runescape.wiki/w/Dragonkin_Vault) [Mapa interactivo (sitio de fans)](https://www.gamingtoolkits.com/runescape-dragonwilds/tools/map)"
+   "Las 12 Dragonkin Vaults. Aparecen en tu mapa recién cuando encontrás la entrada. Si morís adentro, la lápida queda afuera. No se puede poner un Lodestone adentro: ponelo cerca de la entrada."
   ],
   "intro": "Todas las misiones del juego (43), agrupadas por región en orden de juego. Las marcadas como Historia son la trama principal. Datos de la wiki al 10/12/2026, sin probar en el juego."
  }
