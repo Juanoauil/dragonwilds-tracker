@@ -1,6 +1,7 @@
 // Network-first: si hay internet trae lo último; si no, usa la copia cacheada.
-const CACHE = "dragonwilds-v1";
-const FILES = ["./", "index.html", "data.js", "manifest.webmanifest", "icon.svg", "icon-180.png", "icon-192.png", "icon-512.png"];
+const CACHE = "dragonwilds-v2";
+const FILES = ["./", "index.html", "data.js", "manifest.webmanifest", "icon.svg", "icon-180.png", "icon-192.png", "icon-512.png",
+  "vendor/leaflet.js", "vendor/leaflet.css", "map/map.js", "map/markers.js", "map/ashenfall.webp"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));

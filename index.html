@@ -11,6 +11,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="vendor/leaflet.css">
 <style>
   :root {
     --bg: #14161a; --card: #1d2026; --card2: #252931; --line: #30353f;
@@ -84,6 +85,54 @@
   }
   #toast.show { opacity: 1; }
   .hidden { display: none !important; }
+
+  /* ---------- Mapa ---------- */
+  #mapView { position: relative; }
+  #map { width: 100%; height: 70vh; background: #3f5a63; }
+  #map.adding { cursor: crosshair; }
+  .leaflet-container { font: inherit; }
+  .leaflet-popup-content-wrapper, .leaflet-popup-tip { background: var(--card); color: var(--text); }
+  .leaflet-popup-content { margin: 12px 14px; font-size: 14px; line-height: 1.4; }
+  .leaflet-container a.leaflet-popup-close-button { color: var(--muted); }
+  .leaflet-control-attribution { font-size: 10px; background: rgba(20,22,26,.75) !important; color: var(--muted); }
+  .leaflet-control-attribution a { color: var(--link); }
+  .mp-sub { color: var(--accent); font-size: 12px; }
+  .mp-desc { color: var(--muted); margin-top: 4px; }
+  .mp-row { display: flex; gap: 6px; }
+  .mp-btn { margin-top: 8px; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--card2); color: var(--text); font: inherit; font-size: 13px; }
+  .mp-btn.danger { color: #ff8a80; }
+  .map-fab { position: absolute; top: 10px; z-index: 900; display: flex; flex-direction: column; gap: 8px; }
+  .map-fab.left { left: 10px; } .map-fab.right { right: 10px; }
+  .map-fab button {
+    min-width: 44px; height: 44px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--line);
+    background: rgba(29,32,38,.92); color: var(--text); font: inherit; font-size: 18px; font-weight: 600;
+  }
+  .map-fab #mapLayers { font-size: 14px; }
+  .map-fab button.active { background: var(--ok); color: #08200f; }
+  #mapPanel {
+    position: absolute; left: 0; right: 0; bottom: 0; z-index: 1000; max-height: 72%; overflow: auto;
+    background: var(--bg); border-top: 1px solid var(--line); border-radius: 16px 16px 0 0;
+    padding: 12px 16px calc(16px + env(safe-area-inset-bottom)); box-shadow: 0 -8px 24px rgba(0,0,0,.4);
+  }
+  .mp-head { display: flex; gap: 8px; position: sticky; top: -12px; background: var(--bg); padding: 4px 0 8px; z-index: 1; }
+  .mp-head input { flex: 1; min-width: 0; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--text); font: inherit; font-size: 16px; }
+  .mp-head button { width: 40px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--text); font-size: 16px; }
+  .mp-group { border-bottom: 1px solid var(--line); }
+  .mp-group summary { padding: 10px 0; font-weight: 600; gap: 10px; }
+  .mp-group summary span, .mp-group li small { margin-left: auto; color: var(--muted); font-size: 12px; font-weight: 400; }
+  .mp-group i, .mp-results i { width: 10px; height: 10px; border-radius: 50%; flex: none; display: inline-block; }
+  .mp-group ul, .mp-results { list-style: none; margin: 0; padding: 0 0 8px; }
+  .mp-group li label { display: flex; align-items: center; gap: 10px; padding: 6px 0 6px 6px; font-size: 14px; }
+  .mp-group li label.done span { color: var(--muted); }
+  .mp-group input[type=checkbox] { width: 20px; height: 20px; }
+  .mp-link { background: none; border: 0; color: var(--link); font: inherit; font-size: 15px; padding: 4px 6px; text-align: left; }
+  .mp-results button {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; width: 100%; text-align: left; padding: 10px 0;
+    background: none; border: 0; border-bottom: 1px solid var(--line); color: var(--text); font: inherit; font-size: 14px;
+  }
+  .mp-results small { flex-basis: 100%; padding-left: 20px; color: var(--muted); font-size: 12px; }
+  .mp-empty { color: var(--muted); font-size: 13px; margin: 6px 0 10px; }
+  .to-map { margin-left: 12px; }
 </style>
 </head>
 <body>
@@ -92,9 +141,10 @@
   <div class="tabs" role="tablist">
     <button class="tab" role="tab" data-tab="quests">Misiones</button>
     <button class="tab" role="tab" data-tab="dungeons">Dungeons</button>
+    <button class="tab" role="tab" data-tab="map">Mapa</button>
   </div>
-  <div class="progress"><div class="bar"><i id="bar"></i></div><span id="count"></span></div>
-  <div class="toolbar">
+  <div class="progress" id="progressRow"><div class="bar"><i id="bar"></i></div><span id="count"></span></div>
+  <div class="toolbar" id="toolbarRow">
     <input type="search" id="q" placeholder="Buscar..." autocomplete="off">
     <label><input type="checkbox" id="hideDone"> Ocultar hechas</label>
   </div>
@@ -102,7 +152,27 @@
 
 <main id="list"></main>
 
-<footer>
+<section id="mapView" class="hidden">
+  <div id="map"></div>
+  <div class="map-fab left">
+    <button id="mapZoomIn" aria-label="Acercar">＋</button>
+    <button id="mapZoomOut" aria-label="Alejar">－</button>
+    <button id="mapReset" aria-label="Ver todo el mapa">⤢</button>
+  </div>
+  <div class="map-fab right">
+    <button id="mapLayers">Capas</button>
+    <button id="mapAdd" aria-label="Agregar marca">📍</button>
+  </div>
+  <div id="mapPanel" class="hidden">
+    <div class="mp-head">
+      <input type="search" id="mpSearch" placeholder="Buscar: Doric, Iron Ore..." autocomplete="off">
+      <button id="mapClose" aria-label="Cerrar">✕</button>
+    </div>
+    <div id="mpGroups"></div>
+  </div>
+</section>
+
+<footer id="footer">
   <button id="export">Exportar backup</button>
   <label class="btn">Importar backup<input type="file" id="import" accept="application/json" hidden></label>
   <button id="reset" class="danger">Borrar todo</button>
@@ -110,6 +180,8 @@
 <div id="toast"></div>
 
 <script src="data.js"></script>
+<script src="vendor/leaflet.js"></script>
+<script src="map/markers.js"></script>
 <script>
 (() => {
   const KEY = "dragonwilds-tracker:v1";
@@ -174,13 +246,22 @@
           ${sections}
           <h3>Mis notas</h3>
           <textarea data-note="${it.id}" placeholder="Lo que quieras recordar...">${esc(state.notes[it.id] || "")}</textarea>
-          <p style="margin-top:10px"><a href="${esc(it.wiki)}" target="_blank" rel="noopener">Ver en la wiki (inglés)</a></p>
+          <p style="margin-top:10px"><a href="${esc(it.wiki)}" target="_blank" rel="noopener">Ver en la wiki (inglés)</a>
+          ${window.MapView && MapView.hasLayer(kind, it.id) ? `<a href="#" class="to-map" data-to-map="${it.id}">Ver en el mapa</a>` : ""}</p>
         </div>
       </details>`;
   }
 
   function render() {
     const tab = state.ui.tab;
+    const isMap = tab === "map";
+    ["#list", "#footer", "#progressRow", "#toolbarRow"].forEach((s) => $(s).classList.toggle("hidden", isMap));
+    $("#mapView").classList.toggle("hidden", !isMap);
+    if (isMap) {
+      document.querySelectorAll(".tab").forEach((b) => b.setAttribute("aria-selected", b.dataset.tab === tab));
+      if (window.MapView) MapView.show();
+      return;
+    }
     const items = DATA[tab];
     const q = $("#q").value.trim().toLowerCase();
     const hide = state.ui.hideDone;
@@ -227,7 +308,28 @@
   $("#list").addEventListener("click", (e) => {
     // Que tocar el checkbox del título no abra/cierre la tarjeta.
     if (e.target.matches("summary input[type=checkbox]")) e.stopPropagation();
+    const toMap = e.target.closest("[data-to-map]");
+    if (toMap) {
+      e.preventDefault();
+      const kind = state.ui.tab;
+      state.ui.tab = "map"; save(); render();
+      MapView.focus(kind, toMap.dataset.toMap);
+    }
   });
+
+  // Puente para map/map.js
+  window.App = {
+    get state() { return state; },
+    save, toast,
+    isDone: (id) => !!state.done[id],
+    openItem(tab, id) {
+      state.ui.tab = tab; state.ui.hideDone = false; save();
+      openIds.add(id); $("#q").value = ""; render();
+      const el = document.querySelector(`details.item[data-id="${id}"]`);
+      if (el) el.scrollIntoView({ block: "start" });
+      window.scrollBy(0, -$("header").offsetHeight - 8);
+    },
+  };
 
   $("#list").addEventListener("change", (e) => {
     const t = e.target;
@@ -282,6 +384,11 @@
     state = empty(); save(); render(); toast("Progreso borrado");
   });
 
+  // El mapa se carga después del resto; si la pestaña activa es el mapa, renderizamos al terminar.
+  const mapScript = document.createElement("script");
+  mapScript.src = "map/map.js";
+  mapScript.onload = () => render();
+  document.body.appendChild(mapScript);
   render();
 
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
