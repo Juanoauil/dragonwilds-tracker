@@ -124,15 +124,39 @@ for key, pts in raw.items():
         if pt: L["pts"].append(pt)
 
 # Punto de inicio: NPC con una sola ubicación mencionado en "Dónde empieza".
+start_text = {q["id"]: " ".join(" ".join(s["items"]) for s in q["sections"] if s["title"] == "Dónde empieza") for q in quests}
 npc_single = {t: L["pts"][0] for (g, t), L in layers.items() if g == "npc" and len(L["pts"]) == 1}
 for q in quests:
-    start = " ".join(" ".join(s["items"]) for s in q["sections"] if s["title"] == "Dónde empieza")
     for npc, pt in npc_single.items():
-        if re.search(r"\b" + re.escape(npc) + r"\b", start):
+        if re.search(r"\b" + re.escape(npc) + r"\b", start_text[q["id"]]):
             L = layers[("quest", q["id"])]
             L.update(quest=q["id"])
             if not any(abs(p[0] - pt[0]) < 2 and abs(p[1] - pt[1]) < 2 for p in L["pts"]):
                 L["pts"].insert(0, [pt[0], pt[1], npc, "Inicio de la misión"])
+
+# Misiones sin ningún punto: si "Dónde empieza" nombra un NPC que aparece en varios lugares
+# (se mueve con la historia), usar la ubicación más cercana a los puntos de las misiones de la misma región.
+npc_multi = {t: L["pts"] for (g, t), L in layers.items() if g == "npc" and len(L["pts"]) > 1}
+region_pts = defaultdict(list)
+for q in quests:
+    L = layers.get(("quest", q["id"]))
+    if L: region_pts[q["region"]] += [p[:2] for p in L["pts"]]
+def median(v):
+    v = sorted(v); return v[len(v) // 2]
+anchor = {r: (median([p[0] for p in v]), median([p[1] for p in v])) for r, v in region_pts.items()}
+for q in quests:
+    if ("quest", q["id"]) in layers or q["region"] not in anchor:
+        continue
+    text = start_text[q["id"]]
+    hits = sorted((m.start(), npc) for npc in npc_multi for m in [re.search(r"\b" + re.escape(npc) + r"\b", text)] if m)
+    if not hits:
+        continue
+    npc = hits[0][1]  # el primero que nombra el texto
+    ax, ay = anchor[q["region"]]
+    pt = min(npc_multi[npc], key=lambda p: (p[0] - ax) ** 2 + (p[1] - ay) ** 2)
+    L = layers[("quest", q["id"])]
+    L.update(quest=q["id"])
+    L["pts"].append([pt[0], pt[1], npc, "Inicio de la misión (ubicación deducida: el NPC aparece en varios lugares)"])
 
 GROUPS = [
     ("quest", "Misiones", "#e5484d", True),

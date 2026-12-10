@@ -1,5 +1,5 @@
 // Network-first: si hay internet trae lo último; si no, usa la copia cacheada.
-const CACHE = "dragonwilds-v9";
+const CACHE = "dragonwilds-v10";
 const FILES = ["./", "index.html", "data.js", "manifest.webmanifest", "icon.svg", "icon-180.png", "icon-192.png", "icon-512.png",
   "vendor/leaflet.js", "vendor/leaflet.css", "map/map.js", "map/markers.js", "map/ashenfall.webp"];
 

@@ -151,19 +151,55 @@
   }
 
   // ---------- Tarjeta de misión en curso ----------
+  // Qué se hace en cada punto: se busca el paso de la guía que nombra ese lugar (por palabras en común).
+  const STOP = new Set(["the", "and", "of", "here", "point", "starting", "location", "con", "del", "las", "los", "una", "que", "por", "para"]);
+  const words = (s, minLen) => new Set((s.toLowerCase().match(/[a-záéíóúñü']+/g) || []).filter((w) => w.length >= minLen && !STOP.has(w)));
+  const quest = (id) => QUESTS.find((q) => q.id === id);
+  const section = (q, re) => (q.sections.find((s) => re.test(s.title)) || { items: [] }).items;
+  function stepFor(lay, i) {
+    const p = lay.pts[i];
+    const q = quest(lay.quest);
+    if ((p[3] || "").startsWith("Inicio de la misión")) return { start: section(q, /^Dónde empieza/).join(" ") };
+    const name = words(String(p[2] || "").replace(/\[.*?\]/g, ""), 3);
+    if (!name.size) return null;
+    const steps = section(q, /^Pasos/);
+    let best = -1, score = 0;
+    steps.forEach((s, k) => {
+      const w = words(s, 3);
+      let n = 0; name.forEach((x) => { if (w.has(x)) n++; });
+      if (n > score) { score = n; best = k; }
+    });
+    return best >= 0 ? { step: best } : null;
+  }
+  let cardOpen = false;
+
   function renderCard() {
     const el = $("#mapCard");
     const pts = livePoints();
     const show = !!map && chipOn("live") && pts.length > 0 && !cardHidden;
     el.classList.toggle("hidden", !show);
-    $(".mfab").classList.toggle("raised", show);
-    if (!show) return;
+    if (!show) { $(".mfab").style.bottom = ""; $(".mfab").classList.remove("hidden"); return; }
     cardIdx = ((cardIdx % pts.length) + pts.length) % pts.length;
     const { lay, i } = pts[cardIdx];
     const p = lay.pts[i];
     const nQuests = activeIds().filter((id) => layerById.has("quest:" + id)).length;
     const qPts = pts.filter((x) => x.lay === lay);
     const k = qPts.findIndex((x) => x.i === i) + 1;
+    const q = quest(lay.quest);
+    const steps = section(q, /^Pasos/);
+    const items = section(q, /^Objetos/);
+    const hit = stepFor(lay, i);
+    const here = hit?.start ? `<div class="mc-here"><small>Dónde empieza</small>${App.md(hit.start)}</div>`
+      : hit ? `<div class="mc-here"><small>Paso ${hit.step + 1}</small>${App.md(steps[hit.step])}</div>`
+      : p[3] ? `<div class="mc-here"><small>Nota del mapa</small>${esc(p[3])}</div>` : "";
+    const detail = cardOpen ? `
+      <div class="mc-detail">
+        ${items.length ? `<div class="mc-lbl">Objetos y requisitos</div><ul class="mc-items">${items.map((x) => `<li>${App.md(x)}</li>`).join("")}</ul>` : ""}
+        <div class="mc-lbl">Pasos</div>
+        <ul class="mc-steps">${steps.map((s, n) => `<li class="${hit && hit.step === n ? "hit" : ""}"><label>
+          <input type="checkbox" data-mstep="${lay.quest}" data-i="${n}" ${App.stepDone(lay.quest, n) ? "checked" : ""}>
+          <span>${n + 1}. ${App.md(s)}</span></label></li>`).join("")}</ul>
+      </div>` : "";
     el.innerHTML = `
       <div class="mc-head">
         <button class="mc-quest" data-open-quest="${lay.quest}"><small>En curso${nQuests > 1 ? ` · ${nQuests} misiones` : ""}</small><b>${esc(lay.label)} ›</b></button>
@@ -171,10 +207,15 @@
       </div>
       <div class="mc-nav">
         <button class="mc-step" data-card-step="-1" aria-label="Anterior">‹</button>
-        <button class="mc-pt" data-card-go><span>${esc(p[2] || lay.label)}</span>${p[3] ? `<small>${esc(p[3])}</small>` : ""}</button>
+        <button class="mc-pt" data-card-go><span>${esc(p[2] || lay.label)}</span><small>Punto ${k} de ${qPts.length} · tocá para verlo</small></button>
         <button class="mc-step" data-card-step="1" aria-label="Siguiente">›</button>
       </div>
-      <div class="mc-dots">Punto ${k} de ${qPts.length}</div>`;
+      ${here}
+      ${detail}
+      <button class="mc-more" data-card-more>${cardOpen ? "Ocultar pasos ▴" : `Pasos y objetos (${steps.length}) ▾`}</button>`;
+    if (cardOpen) el.querySelector(".mc-steps .hit")?.scrollIntoView({ block: "nearest" });
+    $(".mfab").style.bottom = `${el.offsetHeight + 42}px`;
+    $(".mfab").classList.toggle("hidden", cardOpen); // con los pasos abiertos, los botones tapaban los chips
   }
 
   let ring;
@@ -326,6 +367,7 @@
         return;
       }
       if (b.dataset.cardX !== undefined) { cardHidden = true; renderCard(); return; }
+      if (b.dataset.cardMore !== undefined) { cardOpen = !cardOpen; renderCard(); return; }
       if (b.dataset.cardStep) {
         cardIdx += +b.dataset.cardStep; renderCard();
         const pts = livePoints(); const { lay, i } = pts[cardIdx];
@@ -345,6 +387,11 @@
         pin.name = name.trim() || pin.name; pin.note = note.trim();
         App.save(); map.closePopup(); drawPins();
       }
+    });
+
+    $("#mapCard").addEventListener("change", (e) => {
+      const t = e.target;
+      if (t.dataset.mstep) App.setStep(t.dataset.mstep, +t.dataset.i, t.checked);
     });
 
     $("#mpChips").addEventListener("click", (e) => {

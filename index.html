@@ -163,7 +163,6 @@
 
   /* Botones flotantes */
   .mfab { position: absolute; right: 12px; bottom: 34px; z-index: 900; display: flex; flex-direction: column; gap: 10px; transition: bottom .2s; }
-  .mfab.raised { bottom: 196px; }
   .mfab button { width: 50px; height: 50px; border-radius: 50%; border: 1px solid var(--line); background: var(--card); color: var(--text); font-size: 20px; box-shadow: 0 4px 14px rgba(0,0,0,.45); }
   .mfab button.active { background: var(--accent); border-color: var(--accent); }
 
@@ -182,7 +181,17 @@
   .mc-pt { flex: 1; min-width: 0; min-height: 52px; text-align: left; padding: 8px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--card2); color: var(--text); font: inherit; }
   .mc-pt span { display: block; font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .mc-pt small { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; color: var(--muted); font-size: 12px; margin-top: 2px; }
-  .mc-dots { text-align: center; color: var(--label); font-size: 12px; margin-top: 8px; }
+  .mc-here { margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: var(--accent-soft); font-size: 14px; line-height: 1.4; }
+  .mc-here small, .mc-lbl { display: block; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .16em; color: var(--accent); margin-bottom: 3px; }
+  .mc-lbl { color: var(--label); margin: 12px 0 4px; }
+  .mc-detail { max-height: 34vh; overflow: auto; overscroll-behavior: contain; margin-top: 2px; }
+  .mc-items { margin: 0; padding-left: 18px; font-size: 14px; color: var(--muted); }
+  .mc-steps { list-style: none; margin: 0; padding: 0; }
+  .mc-steps label { display: flex; gap: 10px; align-items: flex-start; padding: 6px 4px; border-radius: 8px; font-size: 14px; line-height: 1.4; }
+  .mc-steps input { flex: none; width: 20px; height: 20px; margin-top: 1px; }
+  .mc-steps input:checked + span { color: var(--muted); text-decoration: line-through; }
+  .mc-steps li.hit label { background: var(--accent-soft); }
+  .mc-more { display: block; width: 100%; margin-top: 8px; padding: 6px; background: none; border: 0; color: var(--muted); font: inherit; font-size: 13px; }
 
   /* Marcadores con forma (divIcon) */
   .mk { display: grid; place-items: center; border-radius: 9px; background: #1b1c20; border: 2px solid #fff; color: #fff; font-size: 14px; line-height: 1; box-shadow: 0 2px 6px rgba(0,0,0,.5); }
@@ -404,6 +413,14 @@
     get state() { return state; },
     save, toast,
     isDone: (id) => !!state.done[id],
+    md,
+    stepDone: (id, i) => (state.steps[id] || []).includes(i),
+    setStep(id, i, on) {
+      const arr = new Set(state.steps[id] || []);
+      on ? arr.add(i) : arr.delete(i);
+      arr.size ? (state.steps[id] = [...arr].sort((a, b) => a - b)) : delete state.steps[id];
+      save();
+    },
     isActive: (id) => !!state.active[id] && !state.done[id],
     setActive(id, on) {
       on ? (state.active[id] = Date.now()) : delete state.active[id];
@@ -427,11 +444,7 @@
       if (t.checked) delete state.active[t.dataset.done];
       save(); render();
     } else if (t.dataset.step) {
-      const id = t.dataset.step, i = +t.dataset.i;
-      const arr = new Set(state.steps[id] || []);
-      t.checked ? arr.add(i) : arr.delete(i);
-      arr.size ? (state.steps[id] = [...arr].sort((a, b) => a - b)) : delete state.steps[id];
-      save();
+      App.setStep(t.dataset.step, +t.dataset.i, t.checked);
     }
   });
 
